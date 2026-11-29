@@ -1,0 +1,17 @@
+# dane i artefakty (duże, odtwarzalne skryptami)
+data/
+data_sample/
+models/
+models_sample/
+reports_sample/
+
+# Spark / Python
+spark-warehouse/
+metastore_db/
+derby.log
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
