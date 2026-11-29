@@ -1,0 +1,4 @@
+split,rows,drives,positive_rows,failed_drives,positive_share_pct
+test,1664040,27368,1584,65,0.0952
+train,7842215,128992,7911,346,0.1009
+val,1677965,27604,1457,64,0.0868

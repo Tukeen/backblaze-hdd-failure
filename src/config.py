@@ -28,8 +28,8 @@ MODELS_DIR = Path(os.environ.get("MODELS_DIR", PROJECT_DIR / "models"))
 # Dane źródłowe
 # --------------------------------------------------------------------------
 BASE_URL = "https://f001.backblazeb2.com/file/Backblaze-Hard-Drive-Data/"
-# Dwa najnowsze kwartały (stan na 11.2026). Jeden kwartał to kilka GB CSV.
-QUARTERS = ["Q1_2026", "Q2_2026"]
+# Ostatni najnowszy kwartał (stan na 11.2026). Jeden kwartał to kilka GB CSV.
+QUARTERS = ["Q2_2026"]
 
 # Atrybuty SMART, które zachowujemy po ingest (wartości "raw").
 SMART_RAW_IDS = [1, 3, 4, 5, 7, 9, 10, 12, 183, 184, 187, 188, 189, 190,

@@ -45,13 +45,30 @@ np. 10–12 GB. Mniejszą wartość ustawisz tak: `SPARK_DRIVER_MEMORY=6g docker
 
 Wymagania: Python 3.10+ i Java 17 lub 21 (`java -version`).
 
+Linux / macOS:
+
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python run_pipeline.py
 ```
 
-Na Windowsie bez Dockera Spark wymaga dodatkowo `winutils.exe`, więc tam lepiej użyć opcji A albo WSL2.
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1      # przy błędzie "running scripts is disabled":
+                                # Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements.txt
+python run_pipeline.py
+```
+
+Uwagi dla Windowsa:
+- **Nie trzymaj danych w folderze OneDrive.** Dane zajmują kilkadziesiąt GB, które OneDrive próbowałby synchronizować, a blokady plików potrafią psuć zapisy Sparka. Ustaw katalog danych poza nim, np. `$env:DATA_DIR = "C:\bbdata"`, albo przenieś cały projekt do `C:\dev\`.
+- Spark na Windowsie zapisuje pliki przez bibliotekę Hadoop, która potrzebuje `winutils.exe` i `hadoop.dll`
+  (np. z repozytorium `cdarlint/winutils`, katalog `hadoop-3.x/bin`). Skopiuj je do `C:\hadoop\bin`,
+  ustaw `HADOOP_HOME=C:\hadoop` i dodaj `C:\hadoop\bin` do `PATH`. Bez tego krok `ingest` kończy się
+  błędem `HADOOP_HOME is unset` / `UnsatisfiedLinkError`. Prostsza alternatywa: opcja A (Docker) albo WSL2.
 
 ### Szybki test (ok. 3 minuty, bez pobierania danych)
 

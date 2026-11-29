@@ -1,0 +1,14 @@
+{
+  "rows": 31968003,
+  "drives": 359101,
+  "models": 81,
+  "failures": 1522,
+  "date_min": "2026-04-01",
+  "date_max": "2026-06-30",
+  "csv_files": 91,
+  "header_variants": 1,
+  "csv_size_gb": 12.579,
+  "parquet_size_gb": 1.373,
+  "compression_ratio": 9.2,
+  "ingest_seconds": 205.3
+}

@@ -1,6 +1,7 @@
 """Wspólne narzędzia: sesja Spark, zapis tabel i wykresów."""
 import json
 import os
+import sys
 from pathlib import Path
 
 from pyspark.sql import SparkSession
@@ -16,6 +17,9 @@ def get_spark(app_name: str = "hdd-failure") -> SparkSession:
     W trybie local driver jest jednocześnie executorem, więc to jest
     cała pamięć dostępna dla Sparka. Rozsądnie: 60-70% RAM komputera.
     """
+    # Na Windowsie domyślne "python3" zwykle nie istnieje - używamy bieżącego interpretera (np. z venv)
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
     memory = os.environ.get("SPARK_DRIVER_MEMORY", "8g")
     spark = (
         SparkSession.builder.appName(app_name)

@@ -1,0 +1,42 @@
+{
+  "logistic_regression": {
+    "pr_auc": 0.0279,
+    "roc_auc": 0.7874,
+    "threshold": 0.18,
+    "precision": 0.1405,
+    "recall": 0.137,
+    "f1": 0.1387,
+    "tp": 217,
+    "fp": 1327,
+    "fn": 1367,
+    "tn": 1661129,
+    "drive_recall": 0.2462,
+    "drive_false_alarm_rate": 0.0018,
+    "failed_drives": 65,
+    "healthy_drives": 27303,
+    "best_params": {
+      "regParam": 0.0,
+      "elasticNetParam": 0.0
+    }
+  },
+  "random_forest": {
+    "pr_auc": 0.2725,
+    "roc_auc": 0.9141,
+    "threshold": 0.715,
+    "precision": 0.4723,
+    "recall": 0.3018,
+    "f1": 0.3683,
+    "tp": 478,
+    "fp": 534,
+    "fn": 1106,
+    "tn": 1661922,
+    "drive_recall": 0.5077,
+    "drive_false_alarm_rate": 0.001,
+    "failed_drives": 65,
+    "healthy_drives": 27303,
+    "best_params": {
+      "numTrees": 100,
+      "maxDepth": 10
+    }
+  }
+}

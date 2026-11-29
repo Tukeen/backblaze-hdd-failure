@@ -1,0 +1,27 @@
+{
+  "horizon_days": 30,
+  "censor_cutoff": "2026-05-31",
+  "data_max_date": "2026-06-30",
+  "features": [
+    "smart_5_raw",
+    "smart_187_raw",
+    "smart_188_raw",
+    "smart_197_raw",
+    "smart_198_raw",
+    "smart_199_raw",
+    "smart_5_raw_delta7",
+    "smart_187_raw_delta7",
+    "smart_188_raw_delta7",
+    "smart_197_raw_delta7",
+    "smart_198_raw_delta7",
+    "smart_199_raw_delta7",
+    "age_years",
+    "temperature_c",
+    "capacity_tb",
+    "smart_12_raw",
+    "smart_192_raw",
+    "smart_193_raw",
+    "smart_241_raw",
+    "model"
+  ]
+}
