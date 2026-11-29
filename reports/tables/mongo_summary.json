@@ -1,0 +1,15 @@
+{
+  "drives_loaded": 184154,
+  "load_seconds": 135.2,
+  "indexes": [
+    "risk_score_desc",
+    "model_alarm",
+    "split_failed"
+  ],
+  "threshold": 0.684,
+  "history_days": 14,
+  "data_mb": 195.5,
+  "storage_mb": 27.4,
+  "index_mb": 7.7,
+  "avg_doc_bytes": 1061
+}

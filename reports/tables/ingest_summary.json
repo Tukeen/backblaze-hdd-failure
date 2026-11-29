@@ -10,5 +10,5 @@
   "csv_size_gb": 12.579,
   "parquet_size_gb": 1.373,
   "compression_ratio": 9.2,
-  "ingest_seconds": 205.3
+  "ingest_seconds": 748.7
 }

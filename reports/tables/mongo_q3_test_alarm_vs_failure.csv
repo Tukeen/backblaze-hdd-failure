@@ -1,0 +1,5 @@
+_id.failed,_id.alarm_in_history,drives
+True,True,33
+True,False,32
+False,True,27
+False,False,27306
