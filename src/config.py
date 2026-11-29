@@ -28,7 +28,8 @@ MODELS_DIR = Path(os.environ.get("MODELS_DIR", PROJECT_DIR / "models"))
 # Dane źródłowe
 # --------------------------------------------------------------------------
 BASE_URL = "https://f001.backblazeb2.com/file/Backblaze-Hard-Drive-Data/"
-# Ostatni najnowszy kwartał (stan na 11.2026). Jeden kwartał to kilka GB CSV.
+# Najnowszy kwartał (stan na 11.2026): ZIP 2,1 GB, ok. 12,6 GB CSV po rozpakowaniu.
+# Więcej danych: dopisz np. "Q1_2026".
 QUARTERS = ["Q2_2026"]
 
 # Atrybuty SMART, które zachowujemy po ingest (wartości "raw").
@@ -65,7 +66,15 @@ NEG_POS_RATIO = 50        # undersampling negatywów w zbiorze treningowym
 PR_BINS = 1000            # rozdzielczość krzywej precision-recall
 
 LR_GRID = [{"regParam": r, "elasticNetParam": 0.0} for r in (0.0, 0.01, 0.1)]
-RF_GRID = [{"numTrees": n, "maxDepth": d} for n in (100,) for d in (6, 10)]
+# Głębokość 10 była wyraźnie lepsza od 6 - sprawdzamy, czy optimum leży wyżej.
+RF_GRID = [{"numTrees": 100, "maxDepth": d} for d in (10, 12, 15)]
+
+# Liczniki SMART mają skrajnie skośne rozkłady (prawie zawsze 0, czasem tysiące).
+# Dla regresji logistycznej transformujemy je przez log(1 + x). Las losowy dostaje
+# surowe wartości - drzewa są niezmiennicze względem monotonicznych transformacji.
+LR_LOG1P = True
+# Dodatkowo trenujemy LR na surowych cechach, żeby pokazać efekt transformacji.
+LR_COMPARE_RAW = True
 
 
 def ensure_dirs() -> None:

@@ -1,7 +1,8 @@
 """
 Krok 5: dwie metody ML w Spark MLlib i ich porównanie (sekcje 4.4-4.5).
 
-  Model 1: regresja logistyczna (ze standaryzacją) - interpretowalny baseline.
+  Model 1: regresja logistyczna (log1p + standaryzacja) - interpretowalny baseline.
+           Wariant kontrolny na surowych cechach pokazuje efekt transformacji log1p.
   Model 2: las losowy (Random Forest) - nieliniowości i interakcje cech.
 
 Procedura:
@@ -26,7 +27,8 @@ import pandas as pd
 from pyspark.ml import Pipeline
 from pyspark.ml.classification import LogisticRegression, RandomForestClassifier
 from pyspark.ml.evaluation import BinaryClassificationEvaluator
-from pyspark.ml.feature import OneHotEncoder, StandardScaler, StringIndexer, VectorAssembler
+from pyspark.ml.feature import (OneHotEncoder, SQLTransformer, StandardScaler,
+                                StringIndexer, VectorAssembler)
 from pyspark.ml.functions import vector_to_array
 from pyspark.sql import functions as F
 
@@ -38,11 +40,24 @@ from .spark_utils import get_spark, save_figure, save_json, save_table
 # --------------------------------------------------------------------------
 # Budowa pipeline'ów
 # --------------------------------------------------------------------------
-def preprocessing_stages(scale: bool):
-    stages = [
+def log1p_columns() -> list[str]:
+    """Cechy licznikowe (SMART) o skośnych rozkładach - kandydaci do log(1 + x)."""
+    return [c for c in numeric_feature_columns() if c.startswith("smart_")]
+
+
+def preprocessing_stages(scale: bool, log1p: bool):
+    stages, inputs = [], numeric_feature_columns()
+    if log1p:
+        # log(1 + x) w ramach pipeline'u: ta sama transformacja na train/val/test
+        # i zapisana razem z modelem. greatest(.., 0) chroni przed ujemnymi wartościami.
+        cols = log1p_columns()
+        exprs = ", ".join(f"log1p(greatest({c}, 0.0)) AS {c}_log1p" for c in cols)
+        stages.append(SQLTransformer(statement=f"SELECT *, {exprs} FROM __THIS__"))
+        inputs = [f"{c}_log1p" if c in cols else c for c in inputs]
+    stages += [
         StringIndexer(inputCol="model", outputCol="model_idx", handleInvalid="keep"),
         OneHotEncoder(inputCols=["model_idx"], outputCols=["model_ohe"]),
-        VectorAssembler(inputCols=numeric_feature_columns() + ["model_ohe"],
+        VectorAssembler(inputCols=inputs + ["model_ohe"],
                         outputCol="features_raw" if scale else "features"),
     ]
     if scale:
@@ -51,15 +66,29 @@ def preprocessing_stages(scale: bool):
     return stages
 
 
-def make_pipeline(kind: str, params: dict) -> Pipeline:
-    if kind == "logistic_regression":
+def make_pipeline(family: str, params: dict, log1p: bool = False) -> Pipeline:
+    if family == "lr":
         clf = LogisticRegression(labelCol="label", featuresCol="features",
                                  maxIter=100, **params)
-        return Pipeline(stages=preprocessing_stages(scale=True) + [clf])
+        return Pipeline(stages=preprocessing_stages(scale=True, log1p=log1p) + [clf])
     clf = RandomForestClassifier(labelCol="label", featuresCol="features",
                                  seed=config.SEED, subsamplingRate=0.8,
-                                 featureSubsetStrategy="sqrt", **params)
-    return Pipeline(stages=preprocessing_stages(scale=False) + [clf])
+                                 featureSubsetStrategy="sqrt", maxMemoryInMB=512,
+                                 **params)
+    return Pipeline(stages=preprocessing_stages(scale=False, log1p=False) + [clf])
+
+
+def model_specs() -> list[dict]:
+    """Warianty do porównania: (nazwa, rodzina modelu, siatka, czy log1p)."""
+    specs = [{"name": "logistic_regression", "family": "lr", "grid": config.LR_GRID,
+              "log1p": config.LR_LOG1P,
+              "title": "Regresja logistyczna" + (" (log1p)" if config.LR_LOG1P else "")}]
+    if config.LR_LOG1P and config.LR_COMPARE_RAW:
+        specs.append({"name": "logistic_regression_raw", "family": "lr", "grid": config.LR_GRID,
+                      "log1p": False, "title": "Regresja logistyczna (surowe cechy)"})
+    specs.append({"name": "random_forest", "family": "rf", "grid": config.RF_GRID,
+                  "log1p": False, "title": "Random Forest"})
+    return specs
 
 
 # --------------------------------------------------------------------------
@@ -146,10 +175,10 @@ def feature_names(transformed_df) -> list[str]:
     return [a["name"] for a in flat]
 
 
-def importance_table(kind: str, fitted, transformed_df) -> pd.DataFrame:
+def importance_table(family: str, fitted, transformed_df) -> pd.DataFrame:
     names = feature_names(transformed_df)
     clf = fitted.stages[-1]
-    if kind == "logistic_regression":
+    if family == "lr":
         values = clf.coefficients.toArray()   # cechy wystandaryzowane -> porównywalne
         col = "coefficient"
     else:
@@ -192,12 +221,12 @@ def main() -> None:
           f"train po próbkowaniu: {train.count()} wierszy")
 
     results, curves = {}, {}
-    grids = {"logistic_regression": config.LR_GRID, "random_forest": config.RF_GRID}
-    for kind, grid in grids.items():
+    for spec in model_specs():
+        kind = spec["name"]
         best = None
-        for params in grid:
+        for params in spec["grid"]:
             t0 = time.time()
-            fitted = make_pipeline(kind, params).fit(train)
+            fitted = make_pipeline(spec["family"], params, spec["log1p"]).fit(train)
             val_scored = with_score(fitted.transform(val))
             pr_auc = BinaryClassificationEvaluator(
                 labelCol="label", rawPredictionCol="score",
@@ -216,10 +245,10 @@ def main() -> None:
         curves[kind] = pr_curve(test_scored)
         print(f"[train] {kind} TEST: " + ", ".join(f"{k}={v}" for k, v in metrics.items()))
 
-        imp = importance_table(kind, fitted, test_pred)
+        imp = importance_table(spec["family"], fitted, test_pred)
         save_table(imp, f"importance_{kind}.csv")
-        plot_importance(imp, kind, ("Współczynniki regresji logistycznej (cechy standaryzowane)"
-                                    if kind == "logistic_regression"
+        plot_importance(imp, kind, (f"Współczynniki - {spec['title']} (cechy standaryzowane)"
+                                    if spec["family"] == "lr"
                                     else "Ważność cech - Random Forest"))
         fitted.write().overwrite().save(str(config.MODELS_DIR / kind))
         test_scored.unpersist()

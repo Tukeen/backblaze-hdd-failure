@@ -1,5 +1,25 @@
 {
   "logistic_regression": {
+    "pr_auc": 0.1092,
+    "roc_auc": 0.859,
+    "threshold": 0.399,
+    "precision": 0.1384,
+    "recall": 0.4021,
+    "f1": 0.2059,
+    "tp": 637,
+    "fp": 3966,
+    "fn": 947,
+    "tn": 1658490,
+    "drive_recall": 0.6308,
+    "drive_false_alarm_rate": 0.0047,
+    "failed_drives": 65,
+    "healthy_drives": 27303,
+    "best_params": {
+      "regParam": 0.01,
+      "elasticNetParam": 0.0
+    }
+  },
+  "logistic_regression_raw": {
     "pr_auc": 0.0279,
     "roc_auc": 0.7874,
     "threshold": 0.18,
@@ -20,23 +40,23 @@
     }
   },
   "random_forest": {
-    "pr_auc": 0.2725,
-    "roc_auc": 0.9141,
-    "threshold": 0.715,
-    "precision": 0.4723,
-    "recall": 0.3018,
-    "f1": 0.3683,
-    "tp": 478,
-    "fp": 534,
-    "fn": 1106,
-    "tn": 1661922,
-    "drive_recall": 0.5077,
-    "drive_false_alarm_rate": 0.001,
+    "pr_auc": 0.2635,
+    "roc_auc": 0.916,
+    "threshold": 0.663,
+    "precision": 0.447,
+    "recall": 0.3674,
+    "f1": 0.4033,
+    "tp": 582,
+    "fp": 720,
+    "fn": 1002,
+    "tn": 1661736,
+    "drive_recall": 0.5538,
+    "drive_false_alarm_rate": 0.0011,
     "failed_drives": 65,
     "healthy_drives": 27303,
     "best_params": {
       "numTrees": 100,
-      "maxDepth": 10
+      "maxDepth": 12
     }
   }
 }
