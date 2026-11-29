@@ -1,14 +1,38 @@
 services:
+  mongo:
+    image: mongo:8.0
+    container_name: hdd-mongo
+    ports:
+      - "27017:27017"           # dostęp z hosta, np. MongoDB Compass: mongodb://localhost:27017
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   pipeline:
     build: .
     image: hdd-failure-pipeline
+    depends_on:
+      mongo:
+        condition: service_healthy
     volumes:
-      # dane, wyniki i modele zostają na dysku hosta
-      - ./data:/app/data
+      # Dane (kilkanaście GB) w nazwanym wolumenie Dockera: na Windows/macOS
+      # jest wielokrotnie szybszy niż katalog hosta montowany do kontenera.
+      - bbdata:/app/data
+      # Wyniki i modele na dysku hosta - trafiają do repozytorium / raportu.
       - ./reports:/app/reports
       - ./models:/app/models
     environment:
-      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-8g}
+      # Musi zmieścić się w limicie pamięci Docker Desktop (domyślnie połowa RAM).
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-6g}
+      MONGO_URI: mongodb://mongo:27017
     ports:
-      - "4040:4040"   # Spark UI w trakcie działania: http://localhost:4040
+      - "4040:4040"             # Spark UI w trakcie działania: http://localhost:4040
     command: ["python", "run_pipeline.py"]
+
+volumes:
+  bbdata:
+  mongo-data:

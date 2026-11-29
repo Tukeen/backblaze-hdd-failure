@@ -12,6 +12,8 @@ Krok 3: przygotowanie zbioru do uczenia maszynowego.
    per dysk), wiek dysku, temperatura, pojemność, model (kategoria).
 5. Podział train/val/test po hashu numeru seryjnego: wszystkie dni danego
    dysku trafiają do jednego zbioru (brak wycieku danych między zbiorami).
+6. Osobno zapisywane są ostatnie odczyty każdego dysku (bez cenzurowania)
+   do oceny ryzyka i eksportu do MongoDB (krok `mongo`).
 """
 from pyspark.sql import Window, functions as F
 
@@ -85,27 +87,38 @@ def main() -> None:
     for c in ("smart_12_raw", "smart_192_raw", "smart_193_raw", "smart_241_raw"):
         df = df.withColumn(c, F.coalesce(F.col(c), F.lit(0.0)))
 
-    # --- etykieta + cenzurowanie --------------------------------------------
+    # --- etykieta ---------------------------------------------------------------
     max_date = df.agg(F.max("date")).first()[0]
     cutoff = F.date_sub(F.lit(max_date), config.HORIZON_DAYS)
-    df = (df.withColumn("days_to_failure", F.datediff("fail_date", "date"))
-            .withColumn("label", (F.col("days_to_failure").isNotNull()
-                                  & (F.col("days_to_failure") < config.HORIZON_DAYS)).cast("int"))
-            .filter((F.col("label") == 1) | (F.col("date") <= cutoff)))
+    labeled = (df.withColumn("days_to_failure", F.datediff("fail_date", "date"))
+                 .withColumn("label", (F.col("days_to_failure").isNotNull()
+                                       & (F.col("days_to_failure") < config.HORIZON_DAYS)).cast("int")))
 
     # --- podział po dysku ------------------------------------------------------
     bucket = F.pmod(F.xxhash64("serial_number"), F.lit(100))
-    df = df.withColumn(
-        "split",
-        F.when(bucket < config.TRAIN_BUCKETS[1], "train")
-         .when(bucket < config.VAL_BUCKETS[1], "val")
-         .otherwise("test"))
-
+    split = (F.when(bucket < config.TRAIN_BUCKETS[1], "train")
+              .when(bucket < config.VAL_BUCKETS[1], "val")
+              .otherwise("test"))
     keep = ["date", "serial_number", "model", "fail_date", "days_to_failure",
             "label", "split"] + numeric_feature_columns()
-    (df.select(*keep)
-       .write.mode("overwrite").partitionBy("split")
-       .parquet(str(config.FEATURES_DIR)))
+
+    # (a) zbiór do ML: cenzurowanie ostatnich HORIZON_DAYS dni bez awarii
+    (labeled.filter((F.col("label") == 1) | (F.col("date") <= cutoff))
+            .withColumn("split", split)
+            .select(*keep)
+            .write.mode("overwrite").partitionBy("split")
+            .parquet(str(config.FEATURES_DIR)))
+
+    # (b) zbiór do oceny ryzyka (krok mongo): ostatnie MONGO_HISTORY_DAYS odczytów
+    #     każdego dysku, BEZ cenzurowania - to "bieżący stan floty" na koniec danych
+    #     (dla dysku, który padł: jego ostatnie dni przed awarią). Osobny przebieg,
+    #     żeby zapis (a) - a więc i wyniki modeli - pozostał bit w bit taki jak wcześniej.
+    w_last = Window.partitionBy("serial_number").orderBy(F.desc("date"))
+    (labeled.withColumn("split", split)
+            .select(*keep)
+            .withColumn("_rn", F.row_number().over(w_last))
+            .filter(F.col("_rn") <= config.MONGO_HISTORY_DAYS).drop("_rn")
+            .write.mode("overwrite").parquet(str(config.SCORING_DIR)))
 
     feats = spark.read.parquet(str(config.FEATURES_DIR))
     split_stats = (feats.groupBy("split")

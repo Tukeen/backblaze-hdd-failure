@@ -18,6 +18,7 @@ RAW_DIR = DATA_DIR / "raw"              # rozpakowane CSV (jeden plik = jeden dz
 ZIP_DIR = DATA_DIR / "zip"              # pobrane archiwa kwartalne
 PARQUET_DIR = DATA_DIR / "parquet"      # dane po ingest (pełny zbiór, Parquet)
 FEATURES_DIR = DATA_DIR / "features"    # zbiór do ML (etykieta + cechy + split)
+SCORING_DIR = DATA_DIR / "scoring"      # ostatnie odczyty każdego dysku (krok mongo)
 
 REPORTS_DIR = Path(os.environ.get("REPORTS_DIR", PROJECT_DIR / "reports"))
 FIGURES_DIR = REPORTS_DIR / "figures"
@@ -75,6 +76,17 @@ RF_GRID = [{"numTrees": 100, "maxDepth": d} for d in (10, 12, 15)]
 LR_LOG1P = True
 # Dodatkowo trenujemy LR na surowych cechach, żeby pokazać efekt transformacji.
 LR_COMPARE_RAW = True
+
+# --------------------------------------------------------------------------
+# Warstwa wyników: MongoDB (krok mongo)
+# --------------------------------------------------------------------------
+# Lokalnie / Docker Desktop: mongodb://localhost:27017
+# W docker-compose: mongodb://mongo:27017 (ustawiane w docker-compose.yml)
+MONGO_URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017")
+MONGO_DB = os.environ.get("MONGO_DB", "hdd_failure")
+MONGO_HISTORY_DAYS = 14         # ile ostatnich ocen ryzyka trzymać w dokumencie dysku
+MONGO_SCORER = "random_forest"  # który zapisany model ocenia ryzyko
+MONGO_BATCH = 5000              # wielkość paczki insert_many
 
 
 def ensure_dirs() -> None:
